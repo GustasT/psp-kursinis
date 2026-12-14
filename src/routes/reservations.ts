@@ -23,19 +23,11 @@ const reservationRoutes: FastifyPluginAsync<{ db: DatabaseSync }> = async (
   { db },
 ) => {
   app.post<{
-    Headers: { "x-organization-id": string };
     Body: ReservationBody;
   }>(
     "/reservations",
     {
       schema: {
-        headers: {
-          type: "object",
-          required: ["x-organization-id"],
-          properties: {
-            "x-organization-id": { type: "string", minLength: 1 },
-          },
-        },
         body: {
           type: "object",
           required: ["memberId", "equipmentId", "startsAt", "durationMinutes"],
@@ -51,9 +43,13 @@ const reservationRoutes: FastifyPluginAsync<{ db: DatabaseSync }> = async (
     async (request, reply) => {
       const { memberId, equipmentId, startsAt, durationMinutes } = request.body;
 
+      if (memberId !== request.user.memberId) {
+        return reply.code(403).send({ error: "Galima rezervuoti tik sau." });
+      }
+
       try {
         const reservation = createReservation(db, {
-          organizationId: request.headers["x-organization-id"],
+          organizationId: request.user.organizationId,
           memberId,
           equipmentId,
           startsAt: DateTime.fromISO(startsAt).toMillis(),
@@ -90,24 +86,16 @@ const reservationRoutes: FastifyPluginAsync<{ db: DatabaseSync }> = async (
   );
 
   app.get<{
-    Headers: { "x-organization-id": string };
     Params: { memberId: string };
   }>(
     "/members/:memberId/reservations",
-    {
-      schema: {
-        headers: {
-          type: "object",
-          required: ["x-organization-id"],
-          properties: {
-            "x-organization-id": { type: "string", minLength: 1 },
-          },
-        },
-      },
-    },
     async (request, reply) => {
-      const organizationId = request.headers["x-organization-id"];
+      const organizationId = request.user.organizationId;
       const { memberId } = request.params;
+
+      if (request.user.role !== "admin" && memberId !== request.user.memberId) {
+        return reply.code(403).send({ error: "Galima matyti tik savo rezervacijas." });
+      }
 
       const member = findMember(db, organizationId, memberId);
 
@@ -122,21 +110,27 @@ const reservationRoutes: FastifyPluginAsync<{ db: DatabaseSync }> = async (
     },
   );
 
+  app.get<{ Params: { reservationId: string } }>(
+    "/reservations/:reservationId",
+    async (request, reply) => {
+      const { organizationId, memberId } = request.user;
+      const reservation = db.prepare(`
+        SELECT id, status, equipment_id AS equipmentId, starts_at AS startsAt, ends_at AS endsAt
+        FROM reservations WHERE organization_id = ? AND member_id = ? AND id = ?
+      `).get(organizationId, memberId, request.params.reservationId);
+      return reservation ?? reply.code(404).send({ error: "Rezervacija nerasta." });
+    },
+  );
+
   app.post<{ Params: { reservationId: string } }>(
     "/reservations/:reservationId/cancel",
     async (request, reply) => {
-      const organizationId = request.headers["x-organization-id"];
-
-      if (typeof organizationId !== "string" || !organizationId.trim()) {
-        return reply.code(400).send({
-          code: "ORGANIZATION_REQUIRED",
-          message: "Trūksta klubo antraštės.",
-        });
-      }
+      const organizationId = request.user.organizationId;
 
       const reservation = cancelReservation(
         db,
         organizationId,
+        request.user.memberId,
         request.params.reservationId,
       );
 

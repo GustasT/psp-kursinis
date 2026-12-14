@@ -133,6 +133,7 @@ export function getReservedMinutes(
 export function cancelReservation(
   db: DatabaseSync,
   organizationId: string,
+  memberId: string,
   reservationId: string,
   now = Date.now(),
 ) {
@@ -142,11 +143,11 @@ export function cancelReservation(
     UPDATE reservations
     SET status = 'CANCELLED'
     WHERE organization_id = ?
-      AND id = ?
+      AND member_id = ? AND id = ?
       AND status = 'CONFIRMED'
       AND starts_at > ?
     RETURNING id, status
   `,
     )
-    .get(organizationId, reservationId, now);
+    .get(organizationId, memberId, reservationId, now);
 }

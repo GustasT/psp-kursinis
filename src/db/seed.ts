@@ -1,3 +1,4 @@
+import { randomBytes, scryptSync } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 
 export function seedDatabase(db: DatabaseSync) {
@@ -70,6 +71,15 @@ export function seedDatabase(db: DatabaseSync) {
         "branch-1",
         "Dviratis",
       );
+
+      for (const [member, role] of [["member-1", "member"], ["member-2", "admin"]] as const) {
+        const salt = randomBytes(16).toString("hex");
+        const hash = scryptSync("demo123", salt, 32).toString("hex");
+        db.prepare(`
+          INSERT INTO users (username, password_hash, salt, organization_id, member_id, role)
+          VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
+        `).run(organizationId + "-" + role, hash, salt, organizationId, member, role);
+      }
 
       insertRules.run(organizationId, 5, 30);
     }

@@ -186,4 +186,30 @@ describe("Rezervacijos sukūrimas", () => {
 
     expect(reservedMinutes).toEqual([55, 15]);
   });
+
+  it("Trainer leidžia 360 min., Standard lieka 60 min.", () => {
+    db.exec(`
+      INSERT INTO membership_plans VALUES ('club-a', 'trainer', 'Trainer', 360);
+      UPDATE members SET membership_plan_id = 'trainer'
+      WHERE organization_id = 'club-a' AND id = 'member-2';
+    `);
+
+    for (const [memberId, slots] of [["member-1", 2], ["member-2", 12]] as const) {
+      const input = {
+        ...defaultInput,
+        memberId,
+        equipmentId: memberId === "member-1" ? "equipment-1" : "equipment-2",
+        durationMinutes: 30,
+      };
+      for (let i = 0; i < slots; i++) {
+        expect(createReservation(db, input, now).status).toBe("CONFIRMED");
+        input.startsAt += 30 * 60_000;
+      }
+      input.durationMinutes = 5;
+      expect(() => createReservation(db, input, now)).toThrow(
+        expect.objectContaining({ code: "DAILY_LIMIT_EXCEEDED" }),
+      );
+      expect(listMemberReservations(db, "club-a", memberId)).toHaveLength(slots);
+    }
+  });
 });

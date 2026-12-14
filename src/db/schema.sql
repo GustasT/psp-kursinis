@@ -80,3 +80,13 @@ CREATE INDEX IF NOT EXISTS idx_reservations_equipment
 
 CREATE INDEX IF NOT EXISTS idx_reservations_member
   ON reservations (organization_id, member_id, starts_at);
+
+CREATE TABLE IF NOT EXISTS users (
+  username TEXT PRIMARY KEY NOT NULL,
+  password_hash TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  organization_id TEXT NOT NULL REFERENCES organizations(id),
+  member_id TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('member', 'admin')),
+  FOREIGN KEY (organization_id, member_id) REFERENCES members(organization_id, id)
+);

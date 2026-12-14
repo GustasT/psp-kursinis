@@ -10,7 +10,7 @@
     },
     {
       "key": "startsAt",
-      "value": "2026-11-27T14:00:00+02:00"
+      "value": ""
     },
     {
       "key": "reservationId",
@@ -23,12 +23,22 @@
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/equipment",
-        "header": [
-          {
-            "key": "X-Organization-Id",
-            "value": "club-a"
-          }
-        ]
+        "header": [],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "club-a-member",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "demo123",
+              "type": "string"
+            }
+          ]
+        }
       }
     },
     {
@@ -37,10 +47,6 @@
         "method": "POST",
         "url": "{{baseUrl}}/reservations",
         "header": [
-          {
-            "key": "X-Organization-Id",
-            "value": "club-a"
-          },
           {
             "key": "Content-Type",
             "value": "application/json"
@@ -54,20 +60,65 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "club-a-member",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "demo123",
+              "type": "string"
+            }
+          ]
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"startsAt\", new Date(Date.now() + 86400000).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"reservationId\", pm.response.json().id || \"\");"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Nario rezervacijos – A",
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/members/member-1/reservations",
-        "header": [
-          {
-            "key": "X-Organization-Id",
-            "value": "club-a"
-          }
-        ]
+        "header": [],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "club-a-member",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "demo123",
+              "type": "string"
+            }
+          ]
+        }
       }
     },
     {
@@ -75,12 +126,44 @@
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/members/member-1/reservations",
-        "header": [
-          {
-            "key": "X-Organization-Id",
-            "value": "club-b"
-          }
-        ]
+        "header": [],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "club-b-member",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "demo123",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "B bando skaityti A rezervaciją – 404",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reservations/{{reservationId}}",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "club-b-member",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "demo123",
+              "type": "string"
+            }
+          ]
+        }
       }
     },
     {
@@ -88,12 +171,22 @@
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/reservations/{{reservationId}}/cancel",
-        "header": [
-          {
-            "key": "X-Organization-Id",
-            "value": "club-b"
-          }
-        ]
+        "header": [],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "club-b-member",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "demo123",
+              "type": "string"
+            }
+          ]
+        }
       }
     },
     {
@@ -101,12 +194,22 @@
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/reservations/{{reservationId}}/cancel",
-        "header": [
-          {
-            "key": "X-Organization-Id",
-            "value": "club-a"
-          }
-        ]
+        "header": [],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "club-a-member",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "demo123",
+              "type": "string"
+            }
+          ]
+        }
       }
     }
   ]
